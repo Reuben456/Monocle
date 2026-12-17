@@ -1,0 +1,909 @@
+<title>Monocle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@200;300;400;500&family=DM+Mono:wght@300;400;500&display=swap">
+
+<style>
+/* -- tokens ----------------------------------------------- */
+:root{
+  --ground:#DFE4E1;
+  --ground-2:#CFD7D3;
+  --field:#F7F9F7;
+  --field-hi:#FFFFFF;
+  --field-edge:#DFE5E2;
+  --ink:#141A18;
+  --ink-soft:#495451;
+  --ink-faint:#8A9793;
+  --brass:#8A6524;
+  --brass-hi:#B4883C;
+  --glass:#3B6A61;
+  --rule:rgba(20,26,24,.14);
+  --rule-soft:rgba(20,26,24,.07);
+  --panel:#F3F6F4;
+  --overlay:rgba(223,228,225,.72);
+  --lens-shadow:0 30px 70px -28px rgba(18,32,28,.42), 0 2px 0 rgba(255,255,255,.6);
+  --btn-bg:rgba(20,26,24,.04);
+  --haze:#C9B492;
+  --haze-strength:.34;
+  --haze-blend:multiply;
+  --haze-op:source-over;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#070A09;
+    --ground-2:#0C1211;
+    --field:#121918;
+    --field-hi:#1C2523;
+    --field-edge:#090E0D;
+    --ink:#E9EEEB;
+    --ink-soft:#9BA9A4;
+    --ink-faint:#5B6A65;
+    --brass:#CBA162;
+    --brass-hi:#E6C48E;
+    --glass:#7BADA2;
+    --rule:rgba(233,238,235,.13);
+    --rule-soft:rgba(233,238,235,.06);
+    --panel:#0D1312;
+    --overlay:rgba(7,10,9,.74);
+    --lens-shadow:0 0 100px -18px rgba(203,161,98,.18), inset 0 1px 0 rgba(255,255,255,.04);
+    --btn-bg:rgba(233,238,235,.05);
+    --haze:#D9AE66;
+    --haze-strength:.42;
+    --haze-blend:screen;
+    --haze-op:lighter;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#070A09;
+  --ground-2:#0C1211;
+  --field:#121918;
+  --field-hi:#1C2523;
+  --field-edge:#090E0D;
+  --ink:#E9EEEB;
+  --ink-soft:#9BA9A4;
+  --ink-faint:#5B6A65;
+  --brass:#CBA162;
+  --brass-hi:#E6C48E;
+  --glass:#7BADA2;
+  --rule:rgba(233,238,235,.13);
+  --rule-soft:rgba(233,238,235,.06);
+  --panel:#0D1312;
+  --overlay:rgba(7,10,9,.74);
+  --lens-shadow:0 0 100px -18px rgba(203,161,98,.18), inset 0 1px 0 rgba(255,255,255,.04);
+  --btn-bg:rgba(233,238,235,.05);
+  --haze:#D9AE66;
+  --haze-strength:.42;
+  --haze-blend:screen;
+  --haze-op:lighter;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{
+  margin:0;
+  min-height:100vh;
+  background:var(--ground);
+  background-image:radial-gradient(120% 90% at 50% 8%, var(--ground-2), var(--ground) 68%);
+  color:var(--ink);
+  font-family:"Spectral",Iowan Old Style,Georgia,serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:1px solid var(--brass);outline-offset:3px}
+kbd{
+  font-family:"DM Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:.62rem;font-weight:400;letter-spacing:.04em;
+  color:var(--ink-faint);border:1px solid var(--rule);
+  padding:.1em .38em;margin-left:.5em;border-radius:2px;
+  white-space:nowrap;
+}
+.mono{font-family:"DM Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+
+.haze{
+  position:fixed;inset:0;width:100%;height:100%;
+  z-index:5;pointer-events:none;mix-blend-mode:var(--haze-blend);
+}
+
+/* -- shell ------------------------------------------------ */
+.shell{min-height:100vh;display:flex;flex-direction:column}
+
+.chrome{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;padding:1.4rem clamp(1.1rem,4vw,2.4rem);
+}
+.mark{
+  font-family:"DM Mono",ui-monospace,monospace;
+  font-size:.7rem;text-transform:uppercase;letter-spacing:.34em;
+  color:var(--ink-soft);
+}
+.mark span{color:var(--brass)}
+.chip{
+  font-family:"DM Mono",ui-monospace,monospace;
+  font-size:.68rem;letter-spacing:.09em;color:var(--ink-soft);
+  border:1px solid var(--rule);padding:.4rem .62rem;border-radius:2px;
+  display:inline-flex;align-items:center;transition:border-color .2s,color .2s;
+}
+.chip:hover{border-color:var(--brass);color:var(--ink)}
+
+/* -- stage + lens ----------------------------------------- */
+.stage{
+  --lens:clamp(268px,66vmin,486px);
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1.9rem;padding:0 1.1rem 3.4rem;
+  transition:filter .42s ease,opacity .42s ease,transform .42s ease;
+}
+@media (max-height:720px){ .stage{--lens:clamp(240px,52vmin,420px);gap:1.35rem} }
+
+.lens{
+  position:relative;width:var(--lens);height:var(--lens);
+  border-radius:50%;
+  background:radial-gradient(circle at 46% 34%, var(--field-hi), var(--field) 58%, var(--field-edge) 100%);
+  box-shadow:var(--lens-shadow);
+  display:grid;place-items:center;
+}
+.lens::after{ /* specular sheen on the glass */
+  content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(46% 34% at 32% 20%, rgba(255,255,255,.34), rgba(255,255,255,0) 70%);
+  opacity:.5;
+}
+:root[data-theme="dark"] .lens::after{opacity:.16}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .lens::after{opacity:.16} }
+
+.bezel{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.bezel circle{fill:none}
+.bezel .rim{stroke:var(--brass);stroke-width:.5;opacity:.42}
+.bezel .track{stroke:var(--ink);stroke-width:1.1;opacity:.1}
+.bezel .arc{
+  stroke:var(--brass);stroke-width:1.6;stroke-linecap:round;
+  stroke-dasharray:584.34;stroke-dashoffset:584.34;
+  transition:stroke-dashoffset .3s linear;
+}
+.bezel .mark-12{stroke:var(--brass);stroke-width:1;opacity:.55}
+
+.field{
+  position:relative;z-index:2;width:70%;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:1.15rem;
+  transition:filter .26s ease,opacity .26s ease,transform .26s ease;
+}
+.field.pull{filter:blur(11px);opacity:0;transform:scale(1.05)}
+
+.eyebrow{
+  margin:0;font-family:"DM Mono",ui-monospace,monospace;
+  font-size:.6rem;text-transform:uppercase;letter-spacing:.42em;
+  color:var(--ink-faint);text-indent:.42em;
+}
+.field[data-state="over"] .eyebrow{color:var(--brass)}
+
+.task{
+  margin:0;font-weight:300;line-height:1.14;letter-spacing:-.012em;
+  text-wrap:balance;color:var(--ink);
+  font-size:calc(var(--lens) * .098);
+}
+.field[data-len="xl"] .task{font-size:calc(var(--lens) * .142)}
+.field[data-len="lg"] .task{font-size:calc(var(--lens) * .102)}
+.field[data-len="md"] .task{font-size:calc(var(--lens) * .076)}
+.field[data-len="sm"] .task{font-size:calc(var(--lens) * .058);line-height:1.28}
+
+.readout{
+  margin:0;font-family:"DM Mono",ui-monospace,monospace;
+  font-size:.82rem;font-weight:300;letter-spacing:.16em;
+  font-variant-numeric:tabular-nums;color:var(--ink-faint);
+  transition:color .3s ease;
+}
+.lens.running .readout{color:var(--glass)}
+.field[data-state="over"] .readout{color:var(--brass)}
+
+/* first-run: the lens holds the entry */
+.entry{display:flex;flex-direction:column;align-items:center;gap:1rem}
+.entry input{
+  width:100%;background:none;border:0;text-align:center;color:var(--ink);
+  font-family:"Spectral",Georgia,serif;font-weight:300;
+  font-size:calc(var(--lens) * .072);line-height:1.2;
+  border-bottom:1px solid var(--rule);padding-bottom:.4rem;
+}
+.entry input::placeholder{color:var(--ink-faint);opacity:.75}
+.entry input:focus{outline:none;border-bottom-color:var(--brass)}
+
+/* -- dial + controls -------------------------------------- */
+.dial{display:flex;align-items:center;gap:7px;height:6px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--ink-faint);opacity:.32;transition:all .3s ease}
+.dot.now{width:18px;border-radius:3px;background:var(--brass);opacity:1}
+.dial .more{
+  font-family:"DM Mono",ui-monospace,monospace;font-size:.62rem;
+  color:var(--ink-faint);opacity:.55;margin-left:2px;
+}
+
+.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem}
+.controls button{
+  display:inline-flex;align-items:center;
+  font-family:"DM Mono",ui-monospace,monospace;
+  font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--ink-soft);padding:.55rem .85rem;border:1px solid transparent;
+  border-radius:2px;transition:color .2s,border-color .2s,background .2s;
+}
+.controls button:hover{color:var(--ink);border-color:var(--rule);background:var(--btn-bg)}
+.controls button.key{color:var(--brass);border-color:var(--rule)}
+.controls button.key:hover{border-color:var(--brass)}
+.controls button:disabled{opacity:.32;cursor:default;border-color:transparent;background:none}
+
+.upnext{
+  margin:0;max-width:34rem;text-align:center;
+  font-size:.94rem;font-weight:300;color:var(--ink-soft);
+  filter:blur(2.7px);opacity:.42;
+  transition:filter .35s ease,opacity .35s ease;
+  cursor:default;
+}
+.upnext:hover{filter:blur(0);opacity:.85}
+.upnext em{
+  font-style:normal;font-family:"DM Mono",ui-monospace,monospace;
+  font-size:.6rem;text-transform:uppercase;letter-spacing:.28em;
+  color:var(--ink-faint);margin-right:.7rem;
+}
+
+/* -- periphery (the queue) -------------------------------- */
+.periphery{
+  position:fixed;inset:0;z-index:10;display:grid;place-items:center;
+  padding:1.1rem;background:var(--overlay);backdrop-filter:blur(3px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .34s ease, visibility 0s linear .34s;
+}
+body[data-peek="1"] .periphery{
+  opacity:1;visibility:visible;pointer-events:auto;
+  transition:opacity .34s ease, visibility 0s linear 0s;
+}
+body[data-peek="1"] .stage{filter:blur(8px);opacity:.28;transform:scale(.975)}
+
+.panel{
+  width:min(94vw,33rem);max-height:84vh;overflow-y:auto;
+  background:var(--panel);border:1px solid var(--rule);border-radius:2px;
+  box-shadow:0 40px 90px -40px rgba(0,0,0,.5);
+  transform:translateY(10px);transition:transform .34s ease;
+}
+body[data-peek="1"] .panel{transform:translateY(0)}
+.panel-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:1rem;
+  padding:1.25rem 1.35rem .9rem;border-bottom:1px solid var(--rule-soft);
+}
+.panel-head h2{
+  margin:0;font-family:"DM Mono",ui-monospace,monospace;font-weight:400;
+  font-size:.66rem;text-transform:uppercase;letter-spacing:.34em;color:var(--ink-soft);
+}
+.panel-head .close{
+  font-family:"DM Mono",ui-monospace,monospace;font-size:.66rem;
+  letter-spacing:.12em;color:var(--ink-faint);
+}
+.panel-head .close:hover{color:var(--ink)}
+
+.add{display:flex;gap:.6rem;align-items:center;padding:.95rem 1.35rem;border-bottom:1px solid var(--rule-soft)}
+.add input{
+  flex:1;background:none;border:0;color:var(--ink);
+  font-family:"Spectral",Georgia,serif;font-size:1rem;font-weight:300;padding:.25rem 0;
+}
+.add input::placeholder{color:var(--ink-faint)}
+.add input:focus{outline:none}
+.add button{
+  font-family:"DM Mono",ui-monospace,monospace;font-size:.64rem;
+  text-transform:uppercase;letter-spacing:.16em;color:var(--brass);
+  border:1px solid var(--rule);border-radius:2px;padding:.4rem .6rem;
+}
+.add button:hover{border-color:var(--brass)}
+
+.queue{list-style:none;margin:0;padding:.35rem 0}
+.queue li{
+  display:flex;align-items:center;gap:.85rem;
+  padding:.62rem 1.35rem;transition:background .18s;
+}
+.queue li:hover{background:var(--btn-bg)}
+.queue li.head .idx{color:var(--brass)}
+.queue .idx{
+  font-family:"DM Mono",ui-monospace,monospace;font-size:.64rem;
+  color:var(--ink-faint);font-variant-numeric:tabular-nums;min-width:1.6em;
+}
+.queue .txt{
+  flex:1;text-align:left;font-family:"Spectral",Georgia,serif;font-weight:300;
+  font-size:1rem;line-height:1.35;color:var(--ink);
+}
+.queue li.head .txt{color:var(--ink)}
+.queue .txt:hover{color:var(--brass)}
+.queue .del{
+  font-family:"DM Mono",ui-monospace,monospace;font-size:.8rem;color:var(--ink-faint);
+  opacity:0;padding:0 .2rem;transition:opacity .18s,color .18s;
+}
+.queue li:hover .del{opacity:1}
+.queue .del:hover{color:var(--brass)}
+.empty-note{
+  margin:0;padding:1.5rem 1.35rem;text-align:center;
+  font-size:.94rem;font-weight:300;color:var(--ink-faint);
+}
+
+.panel-foot{border-top:1px solid var(--rule-soft);padding:1.05rem 1.35rem 1.2rem;display:flex;flex-direction:column;gap:.95rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.label{
+  font-family:"DM Mono",ui-monospace,monospace;font-size:.6rem;
+  text-transform:uppercase;letter-spacing:.24em;color:var(--ink-faint);
+}
+.seg{display:flex;border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+.seg button{
+  font-family:"DM Mono",ui-monospace,monospace;font-size:.66rem;
+  padding:.36rem .58rem;color:var(--ink-faint);
+  border-right:1px solid var(--rule-soft);transition:color .18s,background .18s;
+}
+.seg button:last-child{border-right:0}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--brass);background:var(--btn-bg)}
+.toggle{
+  font-family:"DM Mono",ui-monospace,monospace;font-size:.66rem;
+  letter-spacing:.1em;color:var(--ink-soft);
+  border:1px solid var(--rule);border-radius:2px;padding:.36rem .58rem;
+}
+.toggle:hover{color:var(--ink);border-color:var(--brass)}
+
+.finished{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.28rem}
+.finished li{
+  font-size:.9rem;font-weight:300;color:var(--ink-faint);
+  text-decoration:line-through;text-decoration-color:var(--brass);
+  text-decoration-thickness:1px;text-underline-offset:0;
+}
+.hint{
+  margin:0;font-family:"DM Mono",ui-monospace,monospace;font-size:.6rem;
+  line-height:1.9;letter-spacing:.06em;color:var(--ink-faint);opacity:.75;
+}
+.hint b{font-weight:400;color:var(--ink-soft)}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important}
+  .upnext{filter:none;opacity:.6}
+}
+</style>
+
+<div class="shell">
+  <header class="chrome">
+    <div class="mark">Mono<span>c</span>le</div>
+    <button class="chip" id="peekBtn" aria-haspopup="dialog">
+      <span id="waitCount">the queue</span><kbd>Q</kbd>
+    </button>
+  </header>
+
+  <main class="stage">
+    <div class="lens" id="lens">
+      <svg class="bezel" viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="rim" cx="100" cy="100" r="98.4"></circle>
+        <line class="mark-12" x1="193.6" y1="100" x2="199" y2="100"></line>
+        <circle class="track" cx="100" cy="100" r="93"></circle>
+        <circle class="arc" id="arc" cx="100" cy="100" r="93"></circle>
+      </svg>
+
+      <div class="field" id="field" data-len="lg" data-state="idle">
+        <p class="eyebrow" id="eyebrow">Now</p>
+        <h1 class="task" id="taskText" aria-live="polite">&nbsp;</h1>
+        <p class="readout mono" id="readout">25:00</p>
+      </div>
+
+      <form class="field entry" id="entryForm" hidden>
+        <p class="eyebrow">Begin</p>
+        <input id="entryInput" type="text" placeholder="What is the one thing?" autocomplete="off" aria-label="The one thing to focus on">
+        <p class="readout mono">press return</p>
+      </form>
+    </div>
+
+    <div class="dial" id="dial" aria-hidden="true"></div>
+
+    <div class="controls">
+      <button id="startBtn" class="key">Begin<kbd>space</kbd></button>
+      <button id="doneBtn">Done<kbd>return</kbd></button>
+      <button id="skipBtn">Later<kbd>S</kbd></button>
+    </div>
+
+    <p class="upnext" id="upnext" hidden><em>then</em><span id="upnextText"></span></p>
+  </main>
+
+  <section class="periphery" id="periphery" role="dialog" aria-modal="true" aria-label="The queue">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>The queue</h2>
+        <button class="close mono" id="closeBtn">close <kbd>esc</kbd></button>
+      </div>
+
+      <form class="add" id="addForm">
+        <input id="addInput" type="text" placeholder="Add something for later" autocomplete="off" aria-label="Add a task">
+        <button type="submit">Add</button>
+      </form>
+
+      <ul class="queue" id="queue"></ul>
+      <p class="empty-note" id="emptyNote" hidden>Nothing waiting. That is the idea.</p>
+
+      <div class="panel-foot">
+        <div class="row">
+          <span class="label">Session</span>
+          <div class="seg" id="seg">
+            <button type="button" data-min="10">10m</button>
+            <button type="button" data-min="25">25m</button>
+            <button type="button" data-min="45">45m</button>
+            <button type="button" data-min="90">90m</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="label" id="doneLabel">Finished today &mdash; 0</span>
+          <button type="button" class="toggle" id="muteBtn" aria-pressed="false">chime on</button>
+        </div>
+        <ul class="finished" id="finished"></ul>
+        <p class="hint">
+          <b>space</b> begin / pause &nbsp;&middot;&nbsp; <b>return</b> done &nbsp;&middot;&nbsp; <b>s</b> later<br>
+          <b>q</b> the queue &nbsp;&middot;&nbsp; <b>a</b> add &nbsp;&middot;&nbsp; <b>r</b> reset the clock
+        </p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY = "monocle.v1";
+  var C = 2 * Math.PI * 93;
+
+  var el = {
+    lens: document.getElementById("lens"),
+    arc: document.getElementById("arc"),
+    field: document.getElementById("field"),
+    eyebrow: document.getElementById("eyebrow"),
+    taskText: document.getElementById("taskText"),
+    readout: document.getElementById("readout"),
+    entryForm: document.getElementById("entryForm"),
+    entryInput: document.getElementById("entryInput"),
+    dial: document.getElementById("dial"),
+    startBtn: document.getElementById("startBtn"),
+    doneBtn: document.getElementById("doneBtn"),
+    skipBtn: document.getElementById("skipBtn"),
+    upnext: document.getElementById("upnext"),
+    upnextText: document.getElementById("upnextText"),
+    peekBtn: document.getElementById("peekBtn"),
+    closeBtn: document.getElementById("closeBtn"),
+    waitCount: document.getElementById("waitCount"),
+    addForm: document.getElementById("addForm"),
+    addInput: document.getElementById("addInput"),
+    queue: document.getElementById("queue"),
+    emptyNote: document.getElementById("emptyNote"),
+    seg: document.getElementById("seg"),
+    muteBtn: document.getElementById("muteBtn"),
+    doneLabel: document.getElementById("doneLabel"),
+    finished: document.getElementById("finished")
+  };
+
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* -- state -------------------------------------------- */
+  var tasks = [];
+  var log = [];
+  var durationMin = 25;
+  var muted = false;
+
+  var running = false, finished = false;
+  var duration = durationMin * 60000;
+  var remaining = duration;
+  var endsAt = 0;
+
+  function read(){
+    try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch(e){ return null; }
+  }
+  function write(){
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        tasks: tasks, log: log.slice(-60), durationMin: durationMin, muted: muted
+      }));
+    } catch(e){ /* private window, blocked storage &mdash; the app still works */ }
+  }
+
+  var saved = read();
+  if (saved) {
+    if (Array.isArray(saved.tasks)) tasks = saved.tasks.filter(function(t){ return t && t.text; });
+    if (Array.isArray(saved.log)) log = saved.log;
+    if (typeof saved.durationMin === "number") durationMin = saved.durationMin;
+    muted = !!saved.muted;
+  }
+  duration = durationMin * 60000;
+  remaining = duration;
+
+  /* -- helpers ------------------------------------------ */
+  function today(){ return new Date().toDateString(); }
+  function doneToday(){
+    return log.filter(function(e){ return new Date(e.at).toDateString() === today(); });
+  }
+  function clock(ms){
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+  function sizeFor(text){
+    var n = text.length;
+    if (n <= 16) return "xl";
+    if (n <= 38) return "lg";
+    if (n <= 84) return "md";
+    return "sm";
+  }
+
+  /* -- the chime ---------------------------------------- */
+  var audio = null;
+  function chime(){
+    if (muted) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audio) audio = new Ctx();
+      if (audio.state === "suspended") audio.resume();
+      [[660, 0], [990, .16]].forEach(function(pair, i){
+        var o = audio.createOscillator(), g = audio.createGain();
+        var t = audio.currentTime + pair[1];
+        o.type = "sine"; o.frequency.value = pair[0];
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(i ? .05 : .09, t + .02);
+        g.gain.exponentialRampToValueAtTime(.0001, t + 2.2);
+        o.connect(g); g.connect(audio.destination);
+        o.start(t); o.stop(t + 2.3);
+      });
+    } catch(e){ /* audio unavailable &mdash; silent is fine */ }
+  }
+
+  /* -- timer -------------------------------------------- */
+  function start(){
+    if (!tasks.length) return;
+    if (finished) resetClock();
+    running = true;
+    endsAt = Date.now() + remaining;
+    el.lens.classList.add("running");
+    renderClock(); renderControls();
+  }
+  function pause(){
+    if (!running) return;
+    remaining = Math.max(0, endsAt - Date.now());
+    running = false;
+    el.lens.classList.remove("running");
+    renderClock(); renderControls();
+  }
+  function resetClock(){
+    running = false; finished = false;
+    duration = durationMin * 60000;
+    remaining = duration;
+    el.lens.classList.remove("running");
+    el.field.dataset.state = "idle";
+    renderClock(); renderControls();
+  }
+  function complete(){
+    running = false; finished = true; remaining = 0;
+    el.lens.classList.remove("running");
+    el.field.dataset.state = "over";
+    chime();
+    renderClock(); renderControls();
+  }
+
+  setInterval(function(){
+    if (!running) return;
+    remaining = Math.max(0, endsAt - Date.now());
+    if (remaining === 0) complete();
+    else renderClock();
+  }, 250);
+
+  /* -- task moves --------------------------------------- */
+  function pull(after){
+    if (reduced) { after(); return; }
+    el.field.classList.add("pull");
+    setTimeout(function(){ after(); el.field.classList.remove("pull"); }, 260);
+  }
+  function add(text, toFront){
+    text = text.trim();
+    if (!text) return;
+    var t = { id: Date.now() + Math.random(), text: text };
+    if (toFront) tasks.unshift(t); else tasks.push(t);
+    write(); renderAll();
+  }
+  function markDone(){
+    if (!tasks.length) return;
+    var t = tasks[0];
+    log.push({ text: t.text, at: Date.now() });
+    pull(function(){
+      tasks.shift();
+      resetClock();
+      write(); renderAll();
+    });
+  }
+  function later(){
+    if (tasks.length < 2) return;
+    pull(function(){
+      tasks.push(tasks.shift());
+      resetClock();
+      write(); renderAll();
+    });
+  }
+  function focusOn(id){
+    var i = tasks.findIndex(function(t){ return t.id === id; });
+    if (i < 1) return;
+    tasks.unshift(tasks.splice(i, 1)[0]);
+    resetClock(); write(); renderAll();
+  }
+  function remove(id){
+    tasks = tasks.filter(function(t){ return t.id !== id; });
+    resetClock(); write(); renderAll();
+  }
+
+  /* -- peek --------------------------------------------- */
+  function peek(on){
+    document.body.dataset.peek = on ? "1" : "0";
+    if (on) setTimeout(function(){ el.addInput.focus(); }, 60);
+    else if (tasks.length === 0) el.entryInput.focus();
+  }
+  var peeking = function(){ return document.body.dataset.peek === "1"; };
+
+  /* -- render ------------------------------------------- */
+  function renderClock(){
+    el.readout.textContent = finished ? "time" : clock(remaining);
+    var p = duration ? 1 - (remaining / duration) : 0;
+    el.arc.style.strokeDashoffset = String(C * (1 - Math.min(1, Math.max(0, p))));
+  }
+  function renderControls(){
+    var has = tasks.length > 0;
+    el.startBtn.disabled = !has;
+    el.doneBtn.disabled = !has;
+    el.skipBtn.disabled = tasks.length < 2;
+    el.startBtn.firstChild.nodeValue = finished ? "Again" : (running ? "Pause" : (remaining < duration ? "Resume" : "Begin"));
+    if (has) el.eyebrow.textContent = finished ? "Time" : (running ? "In focus" : "Now");
+  }
+  function renderLens(){
+    var has = tasks.length > 0;
+    el.field.hidden = !has;
+    el.entryForm.hidden = has;
+    if (!has) {
+
+      el.arc.style.strokeDashoffset = String(C);
+
+      if (document.body.dataset.peek !== "1") el.entryInput.focus();
+
+      return;
+
+    }
+    el.taskText.textContent = tasks[0].text;
+    el.field.dataset.len = sizeFor(tasks[0].text);
+    el.eyebrow.textContent = finished ? "Time" : (running ? "In focus" : "Now");
+  }
+  function renderDial(){
+    el.dial.textContent = "";
+    var n = Math.min(tasks.length, 9);
+    for (var i = 0; i < n; i++){
+      var d = document.createElement("span");
+      d.className = "dot" + (i === 0 ? " now" : "");
+      el.dial.appendChild(d);
+    }
+    if (tasks.length > 9){
+      var m = document.createElement("span");
+      m.className = "more";
+      m.textContent = "+" + (tasks.length - 9);
+      el.dial.appendChild(m);
+    }
+  }
+  function renderUpnext(){
+    if (tasks.length < 2) { el.upnext.hidden = true; return; }
+    el.upnext.hidden = false;
+    el.upnextText.textContent = tasks[1].text;
+  }
+  function renderQueue(){
+    el.queue.textContent = "";
+    tasks.forEach(function(t, i){
+      var li = document.createElement("li");
+      if (i === 0) li.className = "head";
+
+      var idx = document.createElement("span");
+      idx.className = "idx";
+      idx.textContent = i === 0 ? "now" : String(i).padStart(2, "0");
+
+      var txt = document.createElement("button");
+      txt.type = "button";
+      txt.className = "txt";
+      txt.textContent = t.text;
+      txt.title = i === 0 ? "Already in the lens" : "Move into the lens";
+      txt.addEventListener("click", function(){ focusOn(t.id); });
+
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.textContent = "\u00d7";
+      del.setAttribute("aria-label", "Remove " + t.text);
+      del.addEventListener("click", function(){ remove(t.id); });
+
+      li.append(idx, txt, del);
+      el.queue.appendChild(li);
+    });
+    el.emptyNote.hidden = tasks.length > 0;
+
+    var waiting = Math.max(0, tasks.length - 1);
+    el.waitCount.textContent = waiting === 0 ? "the queue" : waiting + " waiting";
+  }
+  function renderFoot(){
+    Array.prototype.forEach.call(el.seg.children, function(b){
+      b.setAttribute("aria-pressed", String(Number(b.dataset.min) === durationMin));
+    });
+    el.muteBtn.textContent = muted ? "chime off" : "chime on";
+    el.muteBtn.setAttribute("aria-pressed", String(muted));
+
+    var d = doneToday();
+    el.doneLabel.textContent = "Finished today \u2014 " + d.length;
+    el.finished.textContent = "";
+    d.slice(-5).reverse().forEach(function(e){
+      var li = document.createElement("li");
+      li.textContent = e.text;
+      el.finished.appendChild(li);
+    });
+  }
+  function renderAll(){
+    renderLens(); renderDial(); renderUpnext();
+    renderQueue(); renderFoot(); renderClock(); renderControls();
+  }
+
+  /* -- events ------------------------------------------- */
+  el.startBtn.addEventListener("click", function(){ running ? pause() : start(); });
+  el.doneBtn.addEventListener("click", markDone);
+  el.skipBtn.addEventListener("click", later);
+  el.peekBtn.addEventListener("click", function(){ peek(!peeking()); });
+  el.closeBtn.addEventListener("click", function(){ peek(false); });
+  document.getElementById("periphery").addEventListener("click", function(e){
+    if (e.target === this) peek(false);
+  });
+
+  function commit(input, keepFocus){
+    var text = input.value;
+    input.value = "";
+    add(text);
+    if (keepFocus) input.focus();
+  }
+  function onEnter(input, keepFocus){
+    input.addEventListener("keydown", function(e){
+      if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); commit(input, keepFocus); }
+    });
+  }
+  el.entryForm.addEventListener("submit", function(e){ e.preventDefault(); commit(el.entryInput, true); });
+  el.addForm.addEventListener("submit", function(e){ e.preventDefault(); commit(el.addInput, true); });
+  onEnter(el.entryInput, true);
+  onEnter(el.addInput, true);
+
+  el.seg.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-min]");
+    if (!b) return;
+    durationMin = Number(b.dataset.min);
+    resetClock(); write(); renderFoot();
+  });
+  el.muteBtn.addEventListener("click", function(){
+    muted = !muted; write(); renderFoot();
+    if (!muted) chime();
+  });
+
+  document.addEventListener("keydown", function(e){
+    var typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if (e.key === "Escape"){
+      if (typing) document.activeElement.blur();
+      if (peeking()) peek(false);
+      return;
+    }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+
+    var k = e.key.toLowerCase();
+    if (e.key === " "){ e.preventDefault(); running ? pause() : start(); }
+    else if (e.key === "Enter"){ e.preventDefault(); markDone(); }
+    else if (k === "s"){ later(); }
+    else if (k === "q"){ peek(!peeking()); }
+    else if (k === "a"){ e.preventDefault(); peek(true); }
+    else if (k === "r"){ resetClock(); }
+  });
+
+  /* -- go ----------------------------------------------- */
+  document.body.dataset.peek = "0";
+  renderAll();
+  if (!tasks.length) el.entryInput.focus();
+})();
+
+/* -- the haze: light gathering along the pointer's path -- */
+(function(){
+  "use strict";
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.matchMedia("(pointer: coarse)").matches) return;
+
+  var cv = document.createElement("canvas");
+  cv.className = "haze";
+  cv.setAttribute("aria-hidden", "true");
+  document.body.appendChild(cv);
+  var ctx = cv.getContext("2d");
+
+  var W = 0, H = 0;
+  function resize(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  /* one soft puff, pre-rendered once, then stamped along the path */
+  var R = 172, strength = .4, op = "lighter";
+  var puff = document.createElement("canvas");
+  puff.width = puff.height = R * 2;
+  var pctx = puff.getContext("2d");
+
+  function rgba(hex, a){
+    hex = String(hex || "").trim().replace("#", "");
+    if (hex.length === 3) hex = hex[0]+hex[0]+hex[1]+hex[1]+hex[2]+hex[2];
+    var n = parseInt(hex, 16);
+    if (hex.length !== 6 || isNaN(n)) return "rgba(217,174,102," + a + ")";
+    return "rgba(" + ((n>>16)&255) + "," + ((n>>8)&255) + "," + (n&255) + "," + a + ")";
+  }
+  function build(){
+    var cs = getComputedStyle(document.documentElement);
+    var col = cs.getPropertyValue("--haze");
+    strength = parseFloat(cs.getPropertyValue("--haze-strength")) || .4;
+    op = (cs.getPropertyValue("--haze-op") || "lighter").trim();
+    pctx.clearRect(0, 0, R*2, R*2);
+    var g = pctx.createRadialGradient(R, R, 0, R, R, R);
+    g.addColorStop(0,   rgba(col, .42));
+    g.addColorStop(.26, rgba(col, .18));
+    g.addColorStop(.60, rgba(col, .05));
+    g.addColorStop(1,   rgba(col, 0));
+    pctx.fillStyle = g;
+    pctx.fillRect(0, 0, R*2, R*2);
+  }
+  build();
+
+  /* the haze is tinted from the theme tokens, so rebuild when the theme turns */
+  var dark = window.matchMedia("(prefers-color-scheme: dark)");
+  if (dark.addEventListener) dark.addEventListener("change", build);
+  new MutationObserver(build).observe(document.documentElement, {
+    attributes: true, attributeFilter: ["data-theme"]
+  });
+
+  var trail = [], px = 0, py = 0, seeded = false, raf = 0;
+
+  function stamp(x, y, v){
+    trail.push({ x: x, y: y, life: 1, v: v });
+    if (trail.length > 44) trail.shift();
+  }
+
+  window.addEventListener("pointermove", function(e){
+    if (e.pointerType === "touch") return;
+    var x = e.clientX, y = e.clientY;
+    if (!seeded){ px = x; py = y; seeded = true; }
+    var dx = x - px, dy = y - py;
+    var d = Math.sqrt(dx*dx + dy*dy);
+    if (d < 1.2) return;
+    var v = Math.min(1, .32 + d / 44);            /* move faster, gather more */
+    var steps = Math.min(5, Math.ceil(d / 26));   /* close the gaps on fast moves */
+    for (var i = 1; i <= steps; i++){
+      stamp(px + dx * (i/steps), py + dy * (i/steps), v);
+    }
+    px = x; py = y;
+    if (!raf) raf = requestAnimationFrame(frame);
+  }, { passive: true });
+
+  function frame(){
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = op;
+    var alive = 0;
+    for (var i = 0; i < trail.length; i++){
+      var p = trail[i];
+      p.life -= .022;
+      if (p.life <= 0) continue;
+      alive++;
+      var a = Math.pow(p.life, 1.8) * strength * p.v;
+      if (a < .005) continue;
+      var r = R * (.5 + (1 - p.life) * 1.15);     /* haze spreads as it thins */
+      ctx.globalAlpha = a;
+      ctx.drawImage(puff, p.x - r, p.y - r, r * 2, r * 2);
+    }
+    ctx.globalAlpha = 1;
+    if (alive) {
+      trail = trail.filter(function(p){ return p.life > 0; });
+      raf = requestAnimationFrame(frame);
+    } else {
+      trail.length = 0;
+      raf = 0;
+      ctx.clearRect(0, 0, W, H);
+    }
+  }
+})();
+</script>
